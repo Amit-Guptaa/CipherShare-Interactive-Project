@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+data/
+storage/encrypted_files/
+.env
+.secrets/
+*.sqlite3
+streamlit-run*.log
+tempCodeRunnerFile.py
+.streamlit/secrets.toml
