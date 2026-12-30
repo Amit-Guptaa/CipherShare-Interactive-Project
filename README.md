@@ -47,7 +47,11 @@ The included classifier is a transparent keyword baseline, not a trained machine
 
 1. Push this project to a GitHub repository. Keep `.streamlit/secrets.toml` and `.secrets/` out of GitHub.
 2. In Streamlit Community Cloud, create an app from the repository, using `app.py` as the entrypoint.
-3. In the app's **Secrets** settings, add `CIPHERSHARE_MASTER_KEY = "<64 hex characters>"`.
-4. Deploy the app and share its `streamlit.app` URL.
+3. Create your CipherShare account with a strong password before inviting other users.
+4. In the app's **Secrets** settings, add `CIPHERSHARE_MASTER_KEY = "<64 hex characters>"` and `CIPHERSHARE_ADMIN_USERNAME = "<your exact CipherShare username>"`.
+5. Sign in with that account. The **Admin** page shows account registrations, signup dates, successful sign-in totals, and recent sign-ins.
+6. Deploy the app and share its `streamlit.app` URL.
+
+The admin page is available only to the account whose username matches `CIPHERSHARE_ADMIN_USERNAME`. It does not display passwords or IP addresses. New registrations and successful sign-ins are recorded in the SQLite database.
 
 The Community Cloud filesystem is not persistent. Accounts, the SQLite database, and encrypted uploads stored locally by this demo can disappear after a restart or redeploy. Do not use it for important or sensitive files.

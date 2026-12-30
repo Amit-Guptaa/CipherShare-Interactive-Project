@@ -4,7 +4,8 @@ from collections import Counter
 
 import streamlit as st
 
-from authentication.auth import authenticate, register
+from authentication.auth import authenticate, is_admin_user, register
+from database.admin import account_report, admin_summary, recent_sign_ins
 from database.db import init_db
 from file_management.service import (
     download_file,
@@ -299,6 +300,55 @@ def show_activity(user: dict) -> None:
     )
 
 
+def show_admin(user: dict) -> None:
+    """Show account and sign-in totals to the configured admin account."""
+    if not is_admin_user(user["username"]):
+        st.error("This page is available to the configured admin account only.")
+        return
+
+    summary = admin_summary()
+    st.title("User activity", icon=":material/admin_panel_settings:")
+    st.caption(
+        "Account registrations and successful sign-ins. Passwords and IP addresses are not shown."
+    )
+    with st.container(horizontal=True):
+        st.metric("Registered accounts", summary["account_count"], border=True)
+        st.metric("Successful sign-ins", summary["sign_in_count"], border=True)
+        st.metric("Accounts active in 7 days", summary["active_accounts_7d"], border=True)
+
+    st.subheader("Accounts")
+    accounts = account_report()
+    if accounts:
+        st.dataframe(
+            accounts,
+            hide_index=True,
+            alt="Registered CipherShare accounts with signup dates and sign-in counts",
+            column_config={
+                "username": st.column_config.TextColumn("Username"),
+                "signed_up_at": st.column_config.TextColumn("Signed up"),
+                "sign_in_count": st.column_config.NumberColumn("Successful sign-ins"),
+                "last_sign_in": st.column_config.TextColumn("Last sign-in"),
+            },
+        )
+    else:
+        st.info("No accounts have registered yet.")
+
+    st.subheader("Recent sign-ins")
+    sign_ins = recent_sign_ins()
+    if sign_ins:
+        st.dataframe(
+            sign_ins,
+            hide_index=True,
+            alt="Most recent successful CipherShare sign-ins",
+            column_config={
+                "username": st.column_config.TextColumn("Username"),
+                "signed_in_at": st.column_config.TextColumn("Signed in at"),
+            },
+        )
+    else:
+        st.info("No successful sign-ins have been recorded yet.")
+
+
 if "user" not in st.session_state:
     st.session_state.user = None
 
@@ -314,6 +364,10 @@ pages = {
     "Sharing": ":material/share:",
     "Activity": ":material/history:",
 }
+if is_admin_user(user["username"]):
+    pages["Admin"] = ":material/admin_panel_settings:"
+if st.session_state.get("navigation") not in pages:
+    st.session_state.navigation = "Dashboard"
 with st.sidebar:
     st.title("CipherShare", icon=":material/lock:")
     st.caption("Encrypted file workspace")
@@ -333,10 +387,13 @@ with st.sidebar:
         st.session_state.user = None
         st.rerun()
 
-{
+page_views = {
     "Dashboard": show_dashboard,
     "Upload": show_upload,
     "My files": show_files,
     "Sharing": show_sharing,
     "Activity": show_activity,
-}[page](user)
+}
+if "Admin" in pages:
+    page_views["Admin"] = show_admin
+page_views[page](user)
